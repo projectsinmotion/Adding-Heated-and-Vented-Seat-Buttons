@@ -65,6 +65,28 @@ The driver's side vent also uses **CAN ID 798** with different data values:
 - Length = 6 bytes
 - **Displayed on touchscreen:** Seat icon with blue arrows (e.g., 3 arrows for high vent)
 
+### Heated Steering Wheel Interaction (ID 798)
+When the heated steering wheel is active, the driver's seat intensity commands use an **offset of +48 (0x30)** in Byte 0 (D0):
+
+| Intensity Level | D0 (HSW OFF) | D0 (HSW ON) | Description |
+|-----------------|--------------|-------------|-------------|
+| Off | `0` | `48` | No heating or ventilation |
+| Heat Low (1 bar) | `1` | `49` | Minimum heat setting |
+| Heat Medium (2 bars) | `2` | `50` | Medium heat setting |
+| Heat High (3 bars) | `3` | `51` | Maximum heat setting |
+| Vent Low (1 bar) | `4` | `52` | Minimum vent setting |
+| Vent Medium (2 bars) | `8` | `56` | Medium vent setting |
+| Vent High (3 bars) | `12` | `60` | Maximum vent setting |
+
+**Pattern observed:**
+- When heated steering wheel is OFF: D0 uses standard values (0, 1-3, 4/8/12)
+- When heated steering wheel is ON: D0 = standard value + 48
+- The offset is consistent across all driver seat states
+- Byte 1 (D1) remains `64` (0x40) for all driver states
+- The +48 offset allows the system to encode both the heated steering wheel state and seat state in a single byte
+
+**Implementation note:** To decode D0, check if the value is ≥ 48. If so, subtract 48 before processing the seat state.
+
 ---
 
 ## Passenger Side Button Controls
@@ -228,6 +250,8 @@ D0          D1          D2  D3   D4  D5
 
 Driver Side:
   D0 = Intensity level or config (1-3 for heat, 4/8/12 for vent)
+       When heated steering wheel is ON, add +48 offset:
+       (48=off, 49-51=heat, 52/56/60=vent)
   D1 = 64 (0x40)
 
 Passenger Side:
@@ -312,11 +336,12 @@ This protocol analysis enables:
 
 ---
 
-**Document Version:** 1.1
-**Last Updated:** 2025-11-13
+**Document Version:** 1.2
+**Last Updated:** 2025-12-11
 **Analyst:** Claude Code
 **Vehicle:** 2020 Ram 1500
 
 ### Revision History
+- **v1.2** (2025-12-11): Added documentation for heated steering wheel interaction - D0 byte offset of +48 when heated steering wheel is active
 - **v1.1** (2025-11-13): Updated terminology from "LED" to "intensity/setting/status" to accurately reflect touchscreen icon display (red squiggly lines for heat, blue arrows for vent)
 - **v1.0** (2025-11-13): Initial analysis and documentation of CAN bus protocol for seat button controls

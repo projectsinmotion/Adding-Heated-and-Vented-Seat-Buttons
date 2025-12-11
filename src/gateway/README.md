@@ -49,6 +49,10 @@ Each message contains both driver (byte 0) and passenger (byte 1) states:
   - 0 = Off
   - 1-3 = Heat Low/Medium/High
   - 4/8/12 = Vent Low/Medium/High
+  - **When heated steering wheel is ON, add +48 offset:**
+    - 48 = Off
+    - 49-51 = Heat Low/Medium/High
+    - 52/56/60 = Vent Low/Medium/High
 
 - **Byte 1 (Passenger):**
   - 64 = Off
@@ -172,9 +176,11 @@ The gateway operates continuously with the following behavior:
 Serial output provides detailed logging:
 ```
 CAN RX: Intensity ID 0x31E [3, 67, 0, 192, 0, 0] - Driver Heat 3, Passenger Heat 3
+CAN RX: Intensity ID 0x31E [51, 67, 0, 192, 0, 0] - HSW ON, Driver Heat 3, Passenger Heat 3
 LIN TX: Driver LED 0xB1 [0x3C, 0xC8]
 LIN TX: Passenger LED 0x32 [0xC9, 0xC8]
 ```
+Note: "HSW ON" indicates the heated steering wheel is active (D0 offset by +48)
 
 ### Error Conditions
 - **Red LED on startup**: CAN bus initialization failed - check wiring and transceiver

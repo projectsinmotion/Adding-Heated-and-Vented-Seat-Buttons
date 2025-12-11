@@ -121,6 +121,9 @@ uint8_t driverVentLevel = 0;
 uint8_t passengerHeatLevel = 0;
 uint8_t passengerVentLevel = 0;
 
+// Heated steering wheel state
+bool heatedSteeringWheelOn = false;  // true when heated steering wheel is active
+
 // Backlighting state
 uint8_t backlightBrightness = 0;  // 0=off, 34-200=brightness level
 
@@ -301,6 +304,8 @@ uint8_t getBacklightCommand() {
 void processCANIntensityMessage(const CanFrame& frame) {
   // CAN ID 0x31E (798) - 6 bytes
   // D0 = Driver state (0=off, 1-3=heat, 4/8/12=vent)
+  //      When heated steering wheel is ON, D0 is offset by +48:
+  //      (48=off, 49-51=heat, 52/56/60=vent)
   // D1 = Passenger state (64=off, 65-67=heat, 68/72/76=vent)
   // Both states are in the SAME message!
 
@@ -319,7 +324,17 @@ void processCANIntensityMessage(const CanFrame& frame) {
   }
   Serial.print("] - ");
 
-  // Process DRIVER state (D0)
+  // Detect and handle heated steering wheel offset
+  // When heated steering wheel is on, D0 is offset by +48 (0x30)
+  if (d0 >= 48) {
+    heatedSteeringWheelOn = true;
+    d0 -= 48;  // Remove offset to get actual seat state
+    Serial.print("HSW ON, ");
+  } else {
+    heatedSteeringWheelOn = false;
+  }
+
+  // Process DRIVER state (D0, now adjusted if heated steering wheel was on)
   if (d0 == 0) {
     driverHeatLevel = 0;
     driverVentLevel = 0;
